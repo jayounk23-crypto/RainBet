@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RDT Sportsbook — Rain Delay Tenista Betting</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #cc0000;
+  --dark: #1a1a1a;
+  --gray: #2d2d2d;
+  --border: #e0e0e0;
+  --light: #f8f8f8;
+  --accent: #fff8e1;
+  --gold: #e6b800;
+  --green: #007a33;
+  --green-light: #e8f5e9;
+  --red-light: #ffebee;
+  --blue: #006db0;
+  --text: #222;
+  --muted: #666;
+  --white: #fff;
+  --coin: #f5c518;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Roboto',sans-serif; background:#f0f0f0; color:var(--text); font-size:14px; }
+
+/* TOP BAR */
+.topbar { background:var(--dark); height:36px; display:flex; align-items:center; justify-content:space-between; padding:0 16px; }
+.topbar-brand { font-family:'Oswald',sans-serif; font-size:20px; font-weight:700; color:var(--red); letter-spacing:.04em; }
+.topbar-right { display:flex; align-items:center; gap:16px; }
+.user-select { background:var(--gray); border:1px solid #555; color:white; font-family:'Oswald',sans-serif; font-size:12px; padding:4px 10px; border-radius:3px; cursor:pointer; }
+.wallet { display:flex; align-items:center; gap:6px; background:var(--gold); color:#1a1a1a; font-family:'Oswald',sans-serif; font-weight:700; font-size:13px; padding:4px 10px; border-radius:3px; }
+.wallet-icon { font-size:14px; }
+
+/* NAV */
+nav { background:var(--red); display:flex; overflow-x:auto; }
+nav::-webkit-scrollbar { display:none; }
+nav button { background:none; border:none; color:rgba(255,255,255,.85); font-family:'Oswald',sans-serif; font-size:13px; font-weight:500; letter-spacing:.08em; text-transform:uppercase; padding:12px 20px; cursor:pointer; white-space:nowrap; border-bottom:3px solid transparent; transition:all .15s; }
+nav button:hover { color:white; background:rgba(255,255,255,.1); }
+nav button.active { color:white; border-bottom-color:white; font-weight:700; }
+
+/* HERO */
+.hero { background:var(--dark); padding:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.hero-left h1 { font-family:'Oswald',sans-serif; font-size:clamp(20px,3vw,32px); font-weight:700; color:white; text-transform:uppercase; }
+.hero-left p { color:#aaa; font-size:12px; margin-top:2px; }
+.hero-stats { display:flex; gap:20px; }
+.hero-stat .val { font-family:'Oswald',sans-serif; font-size:24px; font-weight:700; color:var(--gold); }
+.hero-stat .lbl { color:#888; font-size:10px; text-transform:uppercase; letter-spacing:.06em; }
+
+/* LAYOUT */
+.page { max-width:1100px; margin:0 auto; padding:16px; }
+.cols-2 { display:grid; grid-template-columns:1fr 320px; gap:16px; }
+@media(max-width:768px) { .cols-2 { grid-template-columns:1fr; } }
+
+/* CARD */
+.card { background:white; border-radius:4px; box-shadow:0 1px 3px rgba(0,0,0,.1); margin-bottom:16px; overflow:hidden; }
+.card-hd { background:var(--dark); padding:10px 14px; display:flex; align-items:center; justify-content:space-between; }
+.card-hd h2 { font-family:'Oswald',sans-serif; font-size:14px; font-weight:600; color:white; text-transform:uppercase; letter-spacing:.08em; }
+.card-hd .badge { font-size:10px; font-weight:700; background:var(--gold); color:#1a1a1a; padding:2px 7px; border-radius:10px; letter-spacing:.05em; }
+.card-hd .badge.live { background:var(--red); color:white; animation:pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+/* TABS */
+.tab { display:none; }
+.tab.active { display:block; }
+
+/* BET CARD */
+.bet-card { border-bottom:1px solid var(--border); padding:14px; transition:background .1s; }
+.bet-card:last-child { border-bottom:none; }
+.bet-card:hover { background:var(--light); }
+.bet-title { font-weight:700; font-size:14px; margin-bottom:4px; }
+.bet-sub { font-size:11px; color:var(--muted); margin-bottom:10px; }
+.bet-line { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.bet-line-label { font-size:12px; color:var(--muted); width:110px; flex-shrink:0; }
+.odds-pill { font-family:'Oswald',sans-serif; font-size:12px; font-weight:600; background:var(--dark); color:white; padding:3px 8px; border-radius:3px; }
+.odds-pill.pos { background:var(--green); }
+.odds-pill.neg { background:#8b1a1a; }
+
+/* BET BUTTONS */
+.bet-options { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.bet-btn {
+  border:2px solid var(--border); background:white; border-radius:4px;
+  padding:8px 12px; cursor:pointer; transition:all .15s; flex:1; min-width:120px;
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+}
+.bet-btn:hover { border-color:var(--red); background:var(--red-light); }
+.bet-btn.selected { border-color:var(--red); background:var(--red-light); }
+.bet-btn .btn-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+.bet-btn .btn-line { font-family:'Oswald',sans-serif; font-size:15px; font-weight:700; color:var(--dark); }
+.bet-btn .btn-odds { font-size:11px; color:var(--green); font-weight:600; }
+.bet-btn.selected .btn-line { color:var(--red); }
+
+/* BETSLIP */
+.betslip-item { padding:10px 14px; border-bottom:1px solid var(--border); }
+.betslip-item:last-child { border:none; }
+.bs-header { display:flex; justify-content:space-between; align-items:flex-start; }
+.bs-name { font-weight:700; font-size:13px; line-height:1.3; }
+.bs-remove { background:none; border:none; color:#ccc; font-size:16px; cursor:pointer; padding:0 4px; }
+.bs-remove:hover { color:var(--red); }
+.bs-pick { font-size:11px; color:var(--red); font-weight:600; margin:2px 0; }
+.bs-odds { font-size:11px; color:var(--muted); }
+.bs-input-row { display:flex; align-items:center; gap:8px; margin-top:8px; }
+.bs-input-row label { font-size:11px; color:var(--muted); white-space:nowrap; }
+.bs-amount { border:1px solid var(--border); border-radius:3px; padding:5px 8px; font-size:13px; width:80px; font-family:'Oswald',sans-serif; font-weight:600; }
+.bs-win { font-family:'Oswald',sans-serif; font-size:13px; font-weight:700; color:var(--green); white-space:nowrap; }
+.betslip-footer { padding:12px 14px; background:var(--light); border-top:1px solid var(--border); }
+.place-bet-btn { width:100%; background:var(--red); color:white; font-family:'Oswald',sans-serif; font-size:15px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; border:none; border-radius:4px; padding:12px; cursor:pointer; transition:background .15s; }
+.place-bet-btn:hover { background:#aa0000; }
+.place-bet-btn:disabled { background:#ccc; cursor:not-allowed; }
+.bs-total { display:flex; justify-content:space-between; font-size:12px; margin-bottom:8px; }
+.bs-empty { padding:20px 14px; text-align:center; color:var(--muted); font-size:13px; font-style:italic; }
+
+/* LEADERBOARD */
+.lb-row { display:flex; align-items:center; padding:10px 14px; border-bottom:1px solid var(--border); gap:12px; }
+.lb-row:last-child { border:none; }
+.lb-rank { font-family:'Oswald',sans-serif; font-size:18px; font-weight:700; color:#ccc; width:22px; flex-shrink:0; }
+.lb-rank.gold { color:var(--gold); }
+.lb-rank.silver { color:#aaa; }
+.lb-rank.bronze { color:#cd7f32; }
+.lb-name { flex:1; font-weight:600; font-size:13px; }
+.lb-name span { display:block; font-size:11px; color:var(--muted); font-weight:400; }
+.lb-coins { font-family:'Oswald',sans-serif; font-size:16px; font-weight:700; }
+.lb-coins.up { color:var(--green); }
+.lb-coins.down { color:var(--red); }
+.lb-coins.neutral { color:var(--muted); }
+.lb-record { font-size:11px; color:var(--muted); text-align:right; }
+
+/* HISTORY TABLE */
+.hist-table { width:100%; border-collapse:collapse; font-size:12px; }
+.hist-table thead tr { background:#f5f5f5; border-bottom:2px solid var(--red); }
+.hist-table th { font-family:'Oswald',sans-serif; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); padding:7px 10px; text-align:left; }
+.hist-table td { padding:8px 10px; border-bottom:1px solid var(--border); }
+.hist-table tr:hover td { background:var(--light); }
+.status-won { display:inline-block; background:var(--green); color:white; font-size:9px; font-weight:700; padding:1px 6px; border-radius:10px; text-transform:uppercase; letter-spacing:.06em; }
+.status-lost { display:inline-block; background:var(--red); color:white; font-size:9px; font-weight:700; padding:1px 6px; border-radius:10px; text-transform:uppercase; letter-spacing:.06em; }
+.status-pending { display:inline-block; background:#f0a500; color:white; font-size:9px; font-weight:700; padding:1px 6px; border-radius:10px; text-transform:uppercase; letter-spacing:.06em; }
+
+/* TOAST */
+.toast { position:fixed; bottom:20px; right:20px; background:var(--dark); color:white; padding:12px 20px; border-radius:6px; font-size:13px; font-weight:500; z-index:999; transform:translateY(80px); opacity:0; transition:all .3s; box-shadow:0 4px 20px rgba(0,0,0,.3); border-left:4px solid var(--green); }
+.toast.show { transform:translateY(0); opacity:1; }
+.toast.error { border-left-color:var(--red); }
+
+/* MODAL */
+.modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:200; align-items:center; justify-content:center; padding:20px; }
+.modal-bg.open { display:flex; }
+.modal { background:white; border-radius:6px; max-width:480px; width:100%; animation:fadeUp .2s ease; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+@keyframes fadeUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+.modal-hd { background:var(--dark); padding:14px 18px; display:flex; align-items:center; justify-content:space-between; border-radius:6px 6px 0 0; }
+.modal-hd h2 { font-family:'Oswald',sans-serif; font-size:18px; font-weight:700; color:white; text-transform:uppercase; }
+.modal-close { background:var(--red); border:none; color:white; width:26px; height:26px; border-radius:50%; font-size:14px; cursor:pointer; font-weight:700; }
+.modal-body { padding:18px; }
+.modal-body p { font-size:13px; line-height:1.7; color:var(--muted); margin-bottom:12px; }
+.confirm-btn { width:100%; background:var(--green); color:white; font-family:'Oswald',sans-serif; font-size:15px; font-weight:700; letter-spacing:.08em; border:none; border-radius:4px; padding:12px; cursor:pointer; margin-top:6px; }
+.confirm-btn:hover { background:#006128; }
+
+/* MISC */
+.section-note { font-size:11px; color:var(--muted); padding:8px 14px; background:var(--light); border-bottom:1px solid var(--border); font-style:italic; }
+.week-selector { display:flex; gap:0; padding:10px 14px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:4px; }
+.wk-btn { font-family:'Oswald',sans-serif; font-size:12px; font-weight:600; padding:5px 12px; border:1px solid var(--border); border-radius:3px; cursor:pointer; background:white; color:var(--muted); transition:all .1s; }
+.wk-btn.active, .wk-btn:hover { background:var(--dark); color:white; border-color:var(--dark); }
+.no-bets { padding:24px; text-align:center; color:var(--muted); font-style:italic; font-size:13px; }
+.divider { height:1px; background:var(--border); margin:0; }
+.coin { color:var(--coin); font-weight:700; }
+
+/* STAT MINI */
+.stat-mini { display:flex; justify-content:space-between; padding:6px 14px; border-bottom:1px solid var(--border); font-size:12px; }
+.stat-mini:last-child { border:none; }
+.stat-mini .val { font-weight:700; color:var(--dark); }
+
+/* TICKER */
+.ticker-wrap { background:var(--red); display:flex; align-items:center; overflow:hidden; height:30px; }
+.ticker-lbl { background:var(--dark); color:white; font-family:'Oswald',sans-serif; font-size:11px; font-weight:700; padding:0 12px; height:100%; display:flex; align-items:center; white-space:nowrap; letter-spacing:.08em; flex-shrink:0; }
+.ticker-track { overflow:hidden; flex:1; }
+.ticker-inner { display:flex; animation:ticker 40s linear infinite; white-space:nowrap; color:white; font-size:11px; font-weight:500; }
+.ticker-item { padding:0 28px; }
+@keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">RDT Sportsbook</div>
+  <div class="topbar-right">
+    <select class="user-select" id="current-user" onchange="switchUser()">
+      <option value="monkey">🎯 Monkey</option>
+      <option value="owen">Owen</option>
+      <option value="carson">Carson</option>
+      <option value="alex">Alex</option>
+      <option value="bmoney">B-Money</option>
+      <option value="josiah">Josiah</option>
+      <option value="riley">Riley</option>
+      <option value="colin">Colin</option>
+      <option value="charlie">Charlie</option>
+      <option value="stephen">Stephen</option>
+    </select>
+    <div class="wallet"><span class="wallet-icon">🪙</span><span id="wallet-display">1,000</span> RC</div>
+  </div>
+</div>
+
+<div class="ticker-wrap">
+  <div class="ticker-lbl">ODDS</div>
+  <div class="ticker-track">
+    <div class="ticker-inner">
+      <span class="ticker-item">🏆 Champion Odds: Monkey -150 | Owen +180 | Carson +250 | Alex +400</span>
+      <span class="ticker-item"> · </span>
+      <span class="ticker-item">📊 Season Over/Under Win Totals now live</span>
+      <span class="ticker-item"> · </span>
+      <span class="ticker-item">🎯 Wk 1 Weekly bets open · Closes Thursday 8PM</span>
+      <span class="ticker-item"> · </span>
+      <span class="ticker-item">⚠️ Last Place Odds: Stephen +200 | Charlie +250 | Colin +300</span>
+      <span class="ticker-item"> · </span>
+      <span class="ticker-item">🏆 Champion Odds: Monkey -150 | Owen +180 | Carson +250 | Alex +400</span>
+      <span class="ticker-item"> · </span>
+      <span class="ticker-item">📊 Season Over/Under Win Totals now live</span>
+      <span class="ticker-item"> · </span>
+      <span class="ticker-item">🎯 Wk 1 Weekly bets open · Closes Thursday 8PM</span>
+      <span class="ticker-item"> · </span>
+      <span class="ticker-item">⚠️ Last Place Odds: Stephen +200 | Charlie +250 | Colin +300</span>
+    </div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-left">
+    <h1>Rain Delay Tenista Sportsbook</h1>
+    <p>Season 2026 · Fun Money Only · No Real Currency · All Bets Final</p>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="val">RC</div><div class="lbl">Rain Coins</div></div>
+    <div class="hero-stat"><div class="val" id="hero-bets">0</div><div class="lbl">Bets Placed</div></div>
+    <div class="hero-stat"><div class="val" id="hero-active">0</div><div class="lbl">Open Bets</div></div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" onclick="showTab('season',this)">Season Bets</button>
+  <button onclick="showTab('weekly',this)">Weekly Bets</button>
+  <button onclick="showTab('betslip-tab',this)">Bet Slip <span id="slip-count-nav" style="background:var(--gold);color:#1a1a1a;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px;">0</span></button>
+  <button onclick="showTab('leaderboard',this)">Leaderboard</button>
+  <button onclick="showTab('history',this)">My Bets</button>
+</nav>
+
+<div class="page">
+
+<!-- ═══ SEASON BETS ═══ -->
+<div id="tab-season" class="tab active">
+  <div class="cols-2">
+    <div>
+
+      <!-- CHAMPION -->
+      <div class="card">
+        <div class="card-hd"><h2>🏆 Bet on Champion</h2><span class="badge live">OPEN</span></div>
+        <div class="section-note">Pick who wins the 2026 Rain Delay Tenista championship. Based on preseason power rankings.</div>
+        <div id="champion-bets"></div>
+      </div>
+
+      <!-- LAST PLACE -->
+      <div class="card">
+        <div class="card-hd"><h2>⚠️ Bet on Last Place (Punishment)</h2><span class="badge live">OPEN</span></div>
+        <div class="section-note">Pick who finishes dead last and earns the punishment. Based on preseason power rankings.</div>
+        <div id="lastplace-bets"></div>
+      </div>
+
+      <!-- WIN TOTALS -->
+      <div class="card">
+        <div class="card-hd"><h2>📊 Over/Under — Win Totals</h2><span class="badge live">OPEN</span></div>
+        <div class="section-note">Will each manager beat their projected win total? Lines set by preseason ranking. Season is 16 games.</div>
+        <div id="wintotal-bets"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: POINTS O/U -->
+    <div>
+      <div class="card">
+        <div class="card-hd"><h2>📈 Over/Under — Season Points</h2><span class="badge live">OPEN</span></div>
+        <div class="section-note">Will each manager beat their projected season point total? Based on prior season performance.</div>
+        <div id="pointstotal-bets"></div>
+      </div>
+
+      <!-- QUICK RULES -->
+      <div class="card">
+        <div class="card-hd"><h2>📋 House Rules</h2></div>
+        <div class="card-hd" style="background:none;padding:12px 14px;display:block;">
+          <div class="stat-mini"><span>Starting Balance</span><span class="val coin">🪙 1,000 RC</span></div>
+          <div class="stat-mini"><span>Currency</span><span class="val">Rain Coins (RC)</span></div>
+          <div class="stat-mini"><span>Min Bet</span><span class="val">10 RC</span></div>
+          <div class="stat-mini"><span>Max Bet (Season)</span><span class="val">500 RC</span></div>
+          <div class="stat-mini"><span>Max Bet (Weekly)</span><span class="val">200 RC</span></div>
+          <div class="stat-mini"><span>Odds Format</span><span class="val">American (+/−)</span></div>
+          <div class="stat-mini"><span>Season Bets Lock</span><span class="val">Opening Day</span></div>
+          <div class="stat-mini"><span>Weekly Bets Lock</span><span class="val">Thu 8PM</span></div>
+          <div class="stat-mini"><span>Payouts</span><span class="val">Instant on result</span></div>
+          <div class="stat-mini"><span>Disputes</span><span class="val">Commissioner rules</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ WEEKLY BETS ═══ -->
+<div id="tab-weekly" class="tab">
+  <div class="week-selector" id="week-selector"></div>
+  <div class="cols-2">
+    <div>
+      <div class="card">
+        <div class="card-hd"><h2>🔥 Highest Team Scorer</h2><span class="badge live">OPEN</span></div>
+        <div class="section-note">Pick which manager scores the most points this week. Odds based on points projections.</div>
+        <div id="weekly-high-scorer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h2>🤝 Matchup Combined O/U</h2><span class="badge live">OPEN</span></div>
+        <div class="section-note">Will both teams in a matchup combine for over or under the projected total?</div>
+        <div id="weekly-combined"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-hd"><h2>📊 Individual Team O/U</h2><span class="badge live">OPEN</span></div>
+        <div class="section-note">Will an individual team score over or under their projected point total?</div>
+        <div id="weekly-individual"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BET SLIP TAB ═══ -->
+<div id="tab-betslip-tab" class="tab">
+  <div class="cols-2">
+    <div class="card">
+      <div class="card-hd"><h2>🎯 Your Bet Slip</h2><span class="badge" id="slip-badge">0 bets</span></div>
+      <div id="betslip-tab-content"></div>
+      <div class="betslip-footer">
+        <div class="bs-total"><span>Total Wager:</span><span id="slip-total-wager" class="coin">🪙 0 RC</span></div>
+        <div class="bs-total"><span>Potential Winnings:</span><span id="slip-total-win" style="color:var(--green);font-weight:700;">🪙 0 RC</span></div>
+        <button class="place-bet-btn" id="place-btn" onclick="openConfirm()">Place All Bets</button>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-hd"><h2>💡 How Odds Work</h2></div>
+        <div style="padding:14px;font-size:13px;line-height:1.8;color:var(--muted);">
+          <p><strong style="color:var(--dark);">Negative odds (e.g. −150)</strong><br>You bet 150 to win 100. Favorite.</p>
+          <p style="margin-top:10px;"><strong style="color:var(--dark);">Positive odds (e.g. +200)</strong><br>You bet 100 to win 200. Underdog.</p>
+          <p style="margin-top:10px;"><strong style="color:var(--dark);">Even (+100)</strong><br>You win exactly what you bet.</p>
+          <p style="margin-top:10px;"><strong style="color:var(--dark);">Example:</strong> Bet <span class="coin">🪙 50 RC</span> on +300 → win <span style="color:var(--green);font-weight:700;">🪙 150 RC</span> profit.</p>
+          <p style="margin-top:10px;"><strong style="color:var(--dark);">Over/Under:</strong> Pick whether a stat goes OVER or UNDER the posted line. Both sides are usually near −110.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LEADERBOARD ═══ -->
+<div id="tab-leaderboard" class="tab">
+  <div class="cols-2">
+    <div class="card">
+      <div class="card-hd"><h2>🏅 RC Leaderboard — 2026</h2></div>
+      <div id="leaderboard-content"></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h2>📊 Betting Stats</h2></div>
+      <div id="betting-stats"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MY BETS ═══ -->
+<div id="tab-history" class="tab">
+  <div class="card">
+    <div class="card-hd"><h2>📋 My Bet History</h2></div>
+    <div style="overflow-x:auto;" id="history-content"></div>
+  </div>
+</div>
+
+</div><!-- /page -->
+
+<!-- CONFIRM MODAL -->
+<div class="modal-bg" id="confirm-modal" onclick="if(event.target===this)closeConfirm()">
+  <div class="modal">
+    <div class="modal-hd"><h2>Confirm Bets</h2><button class="modal-close" onclick="closeConfirm()">✕</button></div>
+    <div class="modal-body" id="confirm-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+const MANAGERS = [
+  {id:'monkey', name:'Jacob Younkerman', nick:'Monkey'},
+  {id:'owen',   name:'Owen Landis',      nick:'Owen'},
+  {id:'carson', name:'Carson Kneisl',    nick:'Carson'},
+  {id:'alex',   name:'Alex McDonald',    nick:'Alex'},
+  {id:'bmoney', name:'Brandon Pivovar',  nick:'B-Money'},
+  {id:'josiah', name:'Josiah Tanguma',   nick:'Josiah'},
+  {id:'riley',  name:'Riley Swanson',    nick:'Riley'},
+  {id:'colin',  name:'Colin Christopher',nick:'Colin'},
+  {id:'charlie',name:'Charlie McArthur', nick:'Charlie'},
+  {id:'stephen',name:'Stephen Erickson', nick:'Stephen'},
+];
+
+// Wallets: each user starts with 1000 RC
+let wallets = JSON.parse(localStorage.getItem('rdt_wallets') || '{}');
+let placedBets = JSON.parse(localStorage.getItem('rdt_bets') || '[]');
+let betSlip = []; // current slip (in-memory)
+let currentWeek = 1;
+
+MANAGERS.forEach(m => { if (!wallets[m.id]) wallets[m.id] = 1000; });
+saveWallets();
+
+function saveWallets() { localStorage.setItem('rdt_wallets', JSON.stringify(wallets)); }
+function saveBets() { localStorage.setItem('rdt_bets', JSON.stringify(placedBets)); }
+function getCurrentUser() { return document.getElementById('current-user').value; }
+function getWallet(uid) { return wallets[uid] || 1000; }
+
+function switchUser() {
+  const uid = getCurrentUser();
+  document.getElementById('wallet-display').textContent = getWallet(uid).toLocaleString();
+  renderLeaderboard();
+  renderHistory();
+  updateSlipDisplay();
+  updateHeroStats();
+}
+
+function updateHeroStats() {
+  const uid = getCurrentUser();
+  const myBets = placedBets.filter(b => b.user === uid);
+  document.getElementById('hero-bets').textContent = myBets.length;
+  document.getElementById('hero-active').textContent = myBets.filter(b=>b.status==='pending').length;
+}
+
+// ══════════════════════════════════════════════
+// BET MARKET DATA
+// ══════════════════════════════════════════════
+const CHAMPION_ODDS = [
+  {id:'monkey',  label:'Monkey',  odds:-150, note:'Preseason #1'},
+  {id:'owen',    label:'Owen',    odds:+180, note:'Preseason #2'},
+  {id:'carson',  label:'Carson',  odds:+250, note:'Preseason #3'},
+  {id:'alex',    label:'Alex',    odds:+400, note:'Preseason #4 · 0-3 in playoffs'},
+  {id:'bmoney',  label:'B-Money', odds:+500, note:'Preseason #5'},
+  {id:'josiah',  label:'Josiah',  odds:+600, note:'Preseason #6 · Boom or bust'},
+  {id:'riley',   label:'Riley',   odds:+900, note:'Preseason #7'},
+  {id:'colin',   label:'Colin',   odds:+1200,note:'Preseason #8 · Dark horse'},
+  {id:'charlie', label:'Charlie', odds:+2000,note:'Preseason #9 · Sophomore year'},
+  {id:'stephen', label:'Stephen', odds:+2500,note:'Preseason #10 · 2025 bounce back?'},
+];
+
+const LASTPLACE_ODDS = [
+  {id:'stephen', label:'Stephen', odds:+200, note:'Historical last: 2024'},
+  {id:'charlie', label:'Charlie', odds:+250, note:'Last place in 2025'},
+  {id:'colin',   label:'Colin',   odds:+300, note:'3 bottom-2 finishes'},
+  {id:'josiah',  label:'Josiah',  odds:+350, note:'Last in 2023'},
+  {id:'riley',   label:'Riley',   odds:+500, note:'6-10 in 2025'},
+  {id:'bmoney',  label:'B-Money', odds:+700, note:'Never last'},
+  {id:'alex',    label:'Alex',    odds:+900, note:'Consistent top-half'},
+  {id:'carson',  label:'Carson',  odds:+1200,note:'2x finalist'},
+  {id:'owen',    label:'Owen',    odds:+1500,note:'Never below .500'},
+  {id:'monkey',  label:'Monkey',  odds:+5000,note:'All-time wins leader'},
+];
+
+const WIN_TOTALS = [
+  {id:'monkey',  nick:'Monkey',  line:10.5, note:'Avg 10.25 W/yr'},
+  {id:'owen',    nick:'Owen',    line:10.0, note:'Avg 10.0 W/yr'},
+  {id:'carson',  nick:'Carson',  line:9.0,  note:'Avg 9.0 W/yr'},
+  {id:'alex',    nick:'Alex',    line:8.5,  note:'Avg 8.75 W/yr'},
+  {id:'bmoney',  nick:'B-Money', line:8.0,  note:'Avg 8.25 W/yr'},
+  {id:'josiah',  nick:'Josiah',  line:8.0,  note:'Avg 8.0 W/yr'},
+  {id:'riley',   nick:'Riley',   line:7.5,  note:'Avg 7.75 W/yr'},
+  {id:'colin',   nick:'Colin',   line:6.5,  note:'Avg 6.5 W/yr'},
+  {id:'charlie', nick:'Charlie', line:6.0,  note:'Only 1 full season'},
+  {id:'stephen', nick:'Stephen', line:5.0,  note:'Avg 5.0 W/yr'},
+];
+
+const PTS_TOTALS = [
+  {id:'monkey',  nick:'Monkey',  line:1900, note:'Avg 1856 last 3 yrs'},
+  {id:'owen',    nick:'Owen',    line:1780, note:'Avg 1779 all-time'},
+  {id:'carson',  nick:'Carson',  line:1680, note:'Avg 1650 all-time'},
+  {id:'alex',    nick:'Alex',    line:1730, note:'Strong scorer'},
+  {id:'bmoney',  nick:'B-Money', line:1640, note:'Avg 1639 all-time'},
+  {id:'josiah',  nick:'Josiah',  line:1600, note:'Boom/bust history'},
+  {id:'riley',   nick:'Riley',   line:1600, note:'Consistent mid-range'},
+  {id:'colin',   nick:'Colin',   line:1590, note:'Avg 1564 all-time'},
+  {id:'charlie', nick:'Charlie', line:1550, note:'Small sample'},
+  {id:'stephen', nick:'Stephen', line:1450, note:'League low PPG'},
+];
+
+// Weekly data (Week 1 example — commissioner would update each week)
+const WEEKLY_DATA = {
+  1: {
+    matchups: [
+      {home:'Monkey', away:'Owen',    homeProj:138, awayProj:130},
+      {home:'Carson', away:'Alex',    homeProj:120, awayProj:125},
+      {home:'Josiah', away:'B-Money', homeProj:118, awayProj:115},
+      {home:'Riley',  away:'Colin',   homeProj:112, awayProj:108},
+      {home:'Charlie',away:'Stephen', homeProj:108, awayProj:100},
+    ],
+    highScorer: [
+      {nick:'Monkey',  proj:138, odds:-120},
+      {nick:'Owen',    proj:130, odds:+150},
+      {nick:'Alex',    proj:125, odds:+200},
+      {nick:'Carson',  proj:120, odds:+250},
+      {nick:'Josiah',  proj:118, odds:+300},
+      {nick:'B-Money', proj:115, odds:+350},
+      {nick:'Riley',   proj:112, odds:+500},
+      {nick:'Colin',   proj:108, odds:+700},
+      {nick:'Charlie', proj:108, odds:+700},
+      {nick:'Stephen', proj:100, odds:+1200},
+    ]
+  }
+};
+// Fill weeks 2-17 with placeholder
+for (let w=2;w<=17;w++) {
+  WEEKLY_DATA[w] = {
+    matchups:[{home:'TBD',away:'TBD',homeProj:0,awayProj:0}],
+    highScorer:[{nick:'TBD',proj:0,odds:+100}]
+  };
+}
+
+// ══════════════════════════════════════════════
+// ODDS MATH
+// ══════════════════════════════════════════════
+function calcWin(stake, odds) {
+  if (odds > 0) return Math.round(stake * odds / 100);
+  else return Math.round(stake * 100 / Math.abs(odds));
+}
+function fmtOdds(o) { return o > 0 ? '+'+o : ''+o; }
+function oddsColor(o) { return o > 0 ? 'pos' : 'neg'; }
+
+// ══════════════════════════════════════════════
+// RENDER MARKETS
+// ══════════════════════════════════════════════
+function renderPickMarket(data, containerId, marketType, labelKey, lineKey, hasLine) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = '';
+
+  data.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'bet-card';
+    let html = `<div class="bet-title">${item[labelKey] || item.nick || item.label}</div>`;
+    if (item.note) html += `<div class="bet-sub">${item.note}</div>`;
+    if (hasLine) {
+      html += `<div class="bet-line"><span class="bet-line-label">Line: ${lineKey==='line'?item.line+' wins':item.line+' pts'}</span></div>`;
+      html += `<div class="bet-options">
+        <button class="bet-btn" onclick="addToSlip(this,'${marketType}','Over ${item[labelKey]||item.nick} ${item.line}','Over','−110','${item.nick||item.label}',-110)">
+          <span class="btn-label">Over</span>
+          <span class="btn-line">${item.line}</span>
+          <span class="btn-odds">−110</span>
+        </button>
+        <button class="bet-btn" onclick="addToSlip(this,'${marketType}','Under ${item[labelKey]||item.nick} ${item.line}','Under','−110','${item.nick||item.label}',-110)">
+          <span class="btn-label">Under</span>
+          <span class="btn-line">${item.line}</span>
+          <span class="btn-odds">−110</span>
+        </button>
+      </div>`;
+    } else {
+      const o = item.odds;
+      const oc = oddsColor(o);
+      html += `<div class="bet-options">
+        <button class="bet-btn" onclick="addToSlip(this,'${marketType}','${marketType === 'champion' ? '2026 Champion' : '2026 Last Place'}','${item.label||item.nick}','${fmtOdds(o)}','${item.label||item.nick}',${o})">
+          <span class="btn-label">Pick to Win</span>
+          <span class="btn-line">${item.label||item.nick}</span>
+          <span class="btn-odds">${fmtOdds(o)}</span>
+        </button>
+      </div>`;
+    }
+    div.innerHTML = html;
+    el.appendChild(div);
+  });
+}
+
+function renderWeeklyHighScorer(week) {
+  const data = WEEKLY_DATA[week];
+  const el = document.getElementById('weekly-high-scorer');
+  if (!el) return;
+  if (!data || data.highScorer[0].nick === 'TBD') {
+    el.innerHTML = '<div class="no-bets">Week '+week+' lines not yet posted. Check back closer to kickoff.</div>';
+    return;
+  }
+  el.innerHTML = '';
+  data.highScorer.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'bet-card';
+    div.innerHTML = `
+      <div class="bet-title">${item.nick}</div>
+      <div class="bet-sub">Projected: ${item.proj} pts</div>
+      <div class="bet-options">
+        <button class="bet-btn" onclick="addToSlip(this,'weekly-high','Wk${week} High Scorer','${item.nick}','${fmtOdds(item.odds)}','${item.nick}',${item.odds})">
+          <span class="btn-label">Pick to Lead</span>
+          <span class="btn-line">${item.nick}</span>
+          <span class="btn-odds">${fmtOdds(item.odds)}</span>
+        </button>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+function renderWeeklyCombined(week) {
+  const data = WEEKLY_DATA[week];
+  const el = document.getElementById('weekly-combined');
+  if (!el) return;
+  if (!data || data.matchups[0].home === 'TBD') {
+    el.innerHTML = '<div class="no-bets">Week '+week+' matchups not yet set.</div>';
+    return;
+  }
+  el.innerHTML = '';
+  data.matchups.forEach(m => {
+    const line = m.homeProj + m.awayProj;
+    const div = document.createElement('div');
+    div.className = 'bet-card';
+    div.innerHTML = `
+      <div class="bet-title">${m.home} vs ${m.away}</div>
+      <div class="bet-sub">Combined proj: ${m.homeProj} + ${m.awayProj} = ${line} pts</div>
+      <div class="bet-options">
+        <button class="bet-btn" onclick="addToSlip(this,'weekly-combined','Wk${week} ${m.home} vs ${m.away} Combined','Over ${line}','−110','combined',-110)">
+          <span class="btn-label">Over</span><span class="btn-line">${line}</span><span class="btn-odds">−110</span>
+        </button>
+        <button class="bet-btn" onclick="addToSlip(this,'weekly-combined','Wk${week} ${m.home} vs ${m.away} Combined','Under ${line}','−110','combined',-110)">
+          <span class="btn-label">Under</span><span class="btn-line">${line}</span><span class="btn-odds">−110</span>
+        </button>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+function renderWeeklyIndividual(week) {
+  const data = WEEKLY_DATA[week];
+  const el = document.getElementById('weekly-individual');
+  if (!el) return;
+  if (!data || data.matchups[0].home === 'TBD') {
+    el.innerHTML = '<div class="no-bets">Week '+week+' lines not yet posted.</div>';
+    return;
+  }
+  el.innerHTML = '';
+  data.matchups.forEach(m => {
+    [
+      {nick:m.home, proj:m.homeProj},
+      {nick:m.away, proj:m.awayProj}
+    ].forEach(team => {
+      const div = document.createElement('div');
+      div.className = 'bet-card';
+      div.innerHTML = `
+        <div class="bet-title">${team.nick}</div>
+        <div class="bet-sub">Proj: ${team.proj} pts</div>
+        <div class="bet-options">
+          <button class="bet-btn" onclick="addToSlip(this,'weekly-ind','Wk${week} ${team.nick} Points','Over ${team.proj}','−110','${team.nick}',-110)">
+            <span class="btn-label">Over</span><span class="btn-line">${team.proj}</span><span class="btn-odds">−110</span>
+          </button>
+          <button class="bet-btn" onclick="addToSlip(this,'weekly-ind','Wk${week} ${team.nick} Points','Under ${team.proj}','−110','${team.nick}',-110)">
+            <span class="btn-label">Under</span><span class="btn-line">${team.proj}</span><span class="btn-odds">−110</span>
+          </button>
+        </div>`;
+      el.appendChild(div);
+    });
+  });
+}
+
+function renderWeek(week) {
+  currentWeek = week;
+  document.querySelectorAll('.wk-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-week="'+week+'"]')?.classList.add('active');
+  renderWeeklyHighScorer(week);
+  renderWeeklyCombined(week);
+  renderWeeklyIndividual(week);
+}
+
+// ══════════════════════════════════════════════
+// BET SLIP
+// ══════════════════════════════════════════════
+function addToSlip(btn, type, market, pick, oddsStr, subject, oddsNum) {
+  const uid = getCurrentUser();
+  // Toggle off if already in slip
+  const existing = betSlip.findIndex(b => b.type===type && b.market===market && b.subject===subject);
+  if (existing > -1) {
+    betSlip.splice(existing, 1);
+    btn.classList.remove('selected');
+    updateSlipDisplay();
+    return;
+  }
+
+  btn.classList.add('selected');
+  betSlip.push({ id: Date.now()+''+Math.random(), type, market, pick, oddsStr, oddsNum, stake: 50, subject, btn });
+  updateSlipDisplay();
+  showToast('Added to slip: '+pick);
+}
+
+function removeFromSlip(id) {
+  const idx = betSlip.findIndex(b => b.id == id);
+  if (idx > -1) {
+    const b = betSlip[idx];
+    if (b.btn) b.btn.classList.remove('selected');
+    betSlip.splice(idx, 1);
+  }
+  updateSlipDisplay();
+}
+
+function updateStake(id, val) {
+  const b = betSlip.find(x => x.id == id);
+  if (b) b.stake = Math.max(10, Math.min(500, parseInt(val)||10));
+  updateSlipDisplay(true);
+}
+
+function updateSlipDisplay(keepFocus) {
+  const count = betSlip.length;
+  document.getElementById('slip-count-nav').textContent = count;
+  document.getElementById('slip-badge').textContent = count + ' bet' + (count===1?'':'s');
+
+  // Build slip tab content
+  const el = document.getElementById('betslip-tab-content');
+  if (!el) return;
+
+  if (count === 0) {
+    el.innerHTML = '<div class="bs-empty">Your bet slip is empty.<br>Add bets from Season or Weekly markets.</div>';
+    document.getElementById('slip-total-wager').textContent = '🪙 0 RC';
+    document.getElementById('slip-total-win').textContent = '🪙 0 RC';
+    document.getElementById('place-btn').disabled = true;
+    return;
+  }
+
+  let html = '';
+  let totalWager = 0, totalWin = 0;
+  betSlip.forEach(b => {
+    const win = calcWin(b.stake, b.oddsNum);
+    totalWager += b.stake;
+    totalWin += win;
+    html += `<div class="betslip-item">
+      <div class="bs-header">
+        <div class="bs-name">${b.market}</div>
+        <button class="bs-remove" onclick="removeFromSlip('${b.id}')">✕</button>
+      </div>
+      <div class="bs-pick">${b.pick}</div>
+      <div class="bs-odds">${b.oddsStr} odds</div>
+      <div class="bs-input-row">
+        <label>Stake (RC):</label>
+        <input class="bs-amount" type="number" value="${b.stake}" min="10" max="500"
+          oninput="updateStake('${b.id}', this.value)" />
+        <span class="bs-win">+${win.toLocaleString()} RC</span>
+      </div>
+    </div>`;
+  });
+  el.innerHTML = html;
+  document.getElementById('slip-total-wager').textContent = '🪙 ' + totalWager.toLocaleString() + ' RC';
+  document.getElementById('slip-total-win').textContent = '🪙 ' + totalWin.toLocaleString() + ' RC';
+  document.getElementById('place-btn').disabled = false;
+}
+
+// ══════════════════════════════════════════════
+// PLACE BETS
+// ══════════════════════════════════════════════
+function openConfirm() {
+  const uid = getCurrentUser();
+  const wallet = getWallet(uid);
+  const totalWager = betSlip.reduce((s,b) => s + b.stake, 0);
+  const totalWin = betSlip.reduce((s,b) => s + calcWin(b.stake, b.oddsNum), 0);
+
+  if (totalWager > wallet) {
+    showToast('Not enough Rain Coins! Need ' + totalWager + ' RC, have ' + wallet + ' RC.', true);
+    return;
+  }
+
+  let html = `
+    <p>You are placing <strong>${betSlip.length}</strong> bet(s) for a total stake of <strong class="coin">🪙 ${totalWager.toLocaleString()} RC</strong>. If all bets win, you pocket <strong style="color:var(--green)">🪙 ${totalWin.toLocaleString()} RC</strong> in profit.</p>
+    <table class="hist-table" style="margin-bottom:12px;">
+      <thead><tr><th>Bet</th><th>Pick</th><th>Odds</th><th>Stake</th><th>Win</th></tr></thead>
+      <tbody>
+        ${betSlip.map(b=>`<tr><td>${b.market}</td><td>${b.pick}</td><td>${b.oddsStr}</td><td>${b.stake} RC</td><td style="color:var(--green);font-weight:700;">+${calcWin(b.stake,b.oddsNum)} RC</td></tr>`).join('')}
+      </tbody>
+    </table>
+    <p style="font-size:12px;color:var(--red);">⚠️ Stakes will be deducted immediately. Bets are final.</p>
+    <button class="confirm-btn" onclick="confirmBets()">✅ Confirm & Place Bets</button>`;
+
+  document.getElementById('confirm-body').innerHTML = html;
+  document.getElementById('confirm-modal').classList.add('open');
+}
+
+function confirmBets() {
+  const uid = getCurrentUser();
+  const totalWager = betSlip.reduce((s,b) => s + b.stake, 0);
+  wallets[uid] -= totalWager;
+
+  betSlip.forEach(b => {
+    placedBets.push({
+      id: b.id,
+      user: uid,
+      type: b.type,
+      market: b.market,
+      pick: b.pick,
+      odds: b.oddsStr,
+      oddsNum: b.oddsNum,
+      stake: b.stake,
+      potentialWin: calcWin(b.stake, b.oddsNum),
+      status: 'pending',
+      date: new Date().toLocaleDateString()
+    });
+  });
+
+  saveWallets();
+  saveBets();
+  betSlip = [];
+  updateSlipDisplay();
+  closeConfirm();
+  switchUser();
+  renderHistory();
+  renderLeaderboard();
+  updateHeroStats();
+  showToast('🎯 ' + placedBets.filter(b=>b.user===uid&&b.status==='pending').length + ' bet(s) placed! Good luck!');
+}
+
+function closeConfirm() { document.getElementById('confirm-modal').classList.remove('open'); }
+
+// ══════════════════════════════════════════════
+// LEADERBOARD
+// ══════════════════════════════════════════════
+function renderLeaderboard() {
+  const lb = MANAGERS.map(m => {
+    const uid = m.id;
+    const myBets = placedBets.filter(b => b.user === uid);
+    const won = myBets.filter(b=>b.status==='won').length;
+    const lost = myBets.filter(b=>b.status==='lost').length;
+    const pending = myBets.filter(b=>b.status==='pending').length;
+    const profit = myBets.filter(b=>b.status==='won').reduce((s,b)=>s+b.potentialWin,0)
+                 - myBets.filter(b=>b.status==='lost').reduce((s,b)=>s+b.stake,0);
+    return { ...m, wallet: getWallet(uid), won, lost, pending, profit, bets: myBets.length };
+  }).sort((a,b) => b.wallet - a.wallet);
+
+  const ranks = ['gold','silver','bronze'];
+  const el = document.getElementById('leaderboard-content');
+  el.innerHTML = lb.map((m,i) => `
+    <div class="lb-row">
+      <div class="lb-rank ${ranks[i]||''}">${i+1}</div>
+      <div class="lb-name">${m.nick}${m.id===getCurrentUser()?' <span style="color:var(--red);font-size:10px;font-weight:700;">YOU</span>':''}<span>${m.bets} bet${m.bets===1?'':'s'} · ${m.won}W-${m.lost}L-${m.pending}P</span></div>
+      <div>
+        <div class="lb-coins ${m.wallet>1000?'up':m.wallet<1000?'down':'neutral'}">🪙 ${m.wallet.toLocaleString()}</div>
+        <div class="lb-record" style="color:${m.profit>=0?'var(--green)':'var(--red)'};">${m.profit>=0?'+':''}${m.profit} RC</div>
+      </div>
+    </div>`).join('');
+
+  const statsEl = document.getElementById('betting-stats');
+  const allBets = placedBets;
+  const won = allBets.filter(b=>b.status==='won').length;
+  const lost = allBets.filter(b=>b.status==='lost').length;
+  const pending = allBets.filter(b=>b.status==='pending').length;
+  statsEl.innerHTML = `
+    <div class="stat-mini"><span>Total Bets Placed</span><span class="val">${allBets.length}</span></div>
+    <div class="stat-mini"><span>Bets Won</span><span class="val" style="color:var(--green)">${won}</span></div>
+    <div class="stat-mini"><span>Bets Lost</span><span class="val" style="color:var(--red)">${lost}</span></div>
+    <div class="stat-mini"><span>Bets Pending</span><span class="val" style="color:#f0a500">${pending}</span></div>
+    <div class="stat-mini"><span>Total RC Wagered</span><span class="val">${allBets.reduce((s,b)=>s+b.stake,0).toLocaleString()}</span></div>
+    <div class="stat-mini"><span>Most Active Bettor</span><span class="val">${(() => {
+      const counts = {}; MANAGERS.forEach(m => counts[m.nick]=placedBets.filter(b=>b.user===m.id).length);
+      const top = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+      return top ? top[0]+' ('+top[1]+')' : '—';
+    })()}</span></div>
+  `;
+}
+
+// ══════════════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════════════
+function renderHistory() {
+  const uid = getCurrentUser();
+  const myBets = placedBets.filter(b => b.user === uid).reverse();
+  const el = document.getElementById('history-content');
+  if (!el) return;
+  if (myBets.length === 0) {
+    el.innerHTML = '<div class="no-bets">No bets placed yet. Head to Season or Weekly markets to get started!</div>';
+    return;
+  }
+  el.innerHTML = `<table class="hist-table">
+    <thead><tr><th>Date</th><th>Market</th><th>Pick</th><th>Odds</th><th>Stake</th><th>To Win</th><th>Status</th></tr></thead>
+    <tbody>
+      ${myBets.map(b=>`<tr>
+        <td>${b.date}</td>
+        <td>${b.market}</td>
+        <td><strong>${b.pick}</strong></td>
+        <td>${b.odds}</td>
+        <td>🪙 ${b.stake}</td>
+        <td style="color:var(--green);font-weight:700;">+${b.potentialWin}</td>
+        <td><span class="status-${b.status}">${b.status}</span></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError?' error':'');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ══════════════════════════════════════════════
+// TAB NAV
+// ══════════════════════════════════════════════
+function showTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'leaderboard') renderLeaderboard();
+  if (name === 'history') renderHistory();
+  if (name === 'betslip-tab') updateSlipDisplay();
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+function init() {
+  // Week selector
+  const ws = document.getElementById('week-selector');
+  for (let w=1; w<=17; w++) {
+    const btn = document.createElement('button');
+    btn.className = 'wk-btn' + (w===1?' active':'');
+    btn.textContent = 'Wk '+w;
+    btn.dataset.week = w;
+    btn.onclick = () => renderWeek(w);
+    ws.appendChild(btn);
+  }
+
+  // Render season markets
+  renderPickMarket(CHAMPION_ODDS, 'champion-bets', 'champion', 'label', null, false);
+  renderPickMarket(LASTPLACE_ODDS, 'lastplace-bets', 'lastplace', 'label', null, false);
+  renderPickMarket(WIN_TOTALS, 'wintotal-bets', 'win-ou', 'nick', 'line', true);
+  renderPickMarket(PTS_TOTALS, 'pointstotal-bets', 'pts-ou', 'nick', 'line', true);
+
+  // Render week 1
+  renderWeek(1);
+  renderLeaderboard();
+  renderHistory();
+  updateSlipDisplay();
+  switchUser();
+}
+
+init();
+</script>
+</body>
+</html>
